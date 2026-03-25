@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CIAM Comms Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --surface: #12141a;
+    --surface2: #1a1d26;
+    --border: #252836;
+    --accent: #4f8ef7;
+    --accent2: #7c5cfc;
+    --accent3: #00e5c0;
+    --text: #e8eaf0;
+    --muted: #6b7080;
+    --danger: #ff4d6d;
+    --success: #00e5c0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,142,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-orb.one {
+    width: 400px; height: 400px;
+    background: rgba(79,142,247,0.08);
+    top: -100px; left: -100px;
+  }
+  .glow-orb.two {
+    width: 300px; height: 300px;
+    background: rgba(124,92,252,0.07);
+    bottom: -80px; right: -80px;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 32px 24px 60px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .logo-text span {
+    color: var(--accent);
+  }
+
+  .version-badge {
+    font-size: 10px;
+    color: var(--muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* API Key section */
+  .api-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    align-items: center;
+  }
+
+  .api-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .api-input-wrap {
+    position: relative;
+    flex: 1;
+  }
+
+  .api-input-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 9px 36px 9px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .api-input-wrap input:focus { border-color: var(--accent); }
+
+  .eye-btn {
+    position: absolute;
+    right: 10px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    color: var(--muted); cursor: pointer;
+    font-size: 13px; padding: 2px;
+    transition: color 0.2s;
+  }
+  .eye-btn:hover { color: var(--text); }
+
+  .save-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .save-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .save-btn.saved { border-color: var(--success); color: var(--success); }
+
+  /* Audience selector */
+  .section-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+
+  .audience-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .audience-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .audience-chip:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .audience-chip.active {
+    border-color: var(--accent);
+    background: rgba(79,142,247,0.1);
+    color: var(--accent);
+  }
+
+  .chip-icon { font-size: 14px; }
+
+  /* Tone selector */
+  .tone-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .tone-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .tone-btn:hover { border-color: var(--accent2); color: var(--text); }
+  .tone-btn.active { border-color: var(--accent2); background: rgba(124,92,252,0.1); color: var(--accent2); }
+
+  /* Main editor area */
+  .editor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 680px) {
+    .editor-grid { grid-template-columns: 1fr; }
+  }
+
+  .pane {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pane-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .pane-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pane-title .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .pane-title .dot.green { background: var(--accent3); }
+
+  .char-count {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    padding: 16px;
+    resize: none;
+    min-height: 220px;
+  }
+
+  textarea::placeholder { color: var(--muted); opacity: 0.6; }
+
+  .output-pane {
+    position: relative;
+  }
+
+  .output-text {
+    flex: 1;
+    padding: 16px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    min-height: 220px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-y: auto;
+  }
+
+  .output-text.empty { color: var(--muted); font-style: italic; opacity: 0.5; }
+
+  .output-actions {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .copy-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .copy-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+  .copy-btn.copied { border-color: var(--accent3); color: var(--accent3); }
+
+  /* Polish button */
+  .action-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 28px;
+  }
+
+  .polish-btn {
+    flex: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 14px 28px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 0.3px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .polish-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .polish-btn:hover::before { opacity: 1; }
+  .polish-btn:active { transform: scale(0.99); }
+  .polish-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .polish-btn.loading {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+  }
+
+  .clear-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .clear-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* Shimmer loader */
+  .shimmer-line {
+    height: 13px;
+    background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    border-radius: 4px;
+    margin-bottom: 10px;
+  }
+  .shimmer-line:nth-child(2) { width: 80%; }
+  .shimmer-line:nth-child(3) { width: 90%; }
+  .shimmer-line:nth-child(4) { width: 65%; }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  /* History section */
+  .history-section {
+    margin-top: 32px;
+  }
+
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .clear-history-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: color 0.2s;
+    padding: 0;
+  }
+  .clear-history-btn:hover { color: var(--danger); }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .history-item:hover { border-color: var(--accent); }
+
+  .history-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(79,142,247,0.12);
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+
+  .history-preview {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .history-time {
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* Error */
+  .error-bar {
+    background: rgba(255,77,109,0.1);
+    border: 1px solid rgba(255,77,109,0.3);
+    color: var(--danger);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .error-bar.show { display: block; }
+
+  /* Status indicators */
+  .status-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .tokens-used {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+<div class="glow-orb one"></div>
+<div class="glow-orb two"></div>
+
+<div class="container">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">CIAM <span>Comms</span> Agent</div>
+    </div>
+    <span class="version-badge">v1.0 · GPT-4</span>
+  </header>
+
+  <!-- API Key -->
+  <div class="api-bar">
+    <span class="api-label">API Key</span>
+    <div class="api-input-wrap">
+      <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off"/>
+      <button class="eye-btn" onclick="toggleKey()" id="eyeBtn">👁</button>
+    </div>
+    <button class="save-btn" id="saveBtn" onclick="saveKey()">Save</button>
+  </div>
+
+  <!-- Audience -->
+  <div class="section-label">Who are you talking to?</div>
+  <div class="audience-grid">
+    <div class="audience-chip active" data-audience="engineers" onclick="selectAudience(this)">
+      <span class="chip-icon">⚙️</span> Engineers
+    </div>
+    <div class="audience-chip" data-audience="architects" onclick="selectAudience(this)">
+      <span class="chip-icon">🏗️</span> Architects
+    </div>
+    <div class="audience-chip" data-audience="product" onclick="selectAudience(this)">
+      <span class="chip-icon">🎯</span> Product Managers
+    </div>
+    <div class="audience-chip" data-audience="directors" onclick="selectAudience(this)">
+      <span class="chip-icon">📊</span> Directors
+    </div>
+    <div class="audience-chip" data-audience="vps" onclick="selectAudience(this)">
+      <span class="chip-icon">👔</span> VPs / Execs
+    </div>
+    <div class="audience-chip" data-audience="mixed" onclick="selectAudience(this)">
+      <span class="chip-icon">🌐</span> Mixed Group
+    </div>
+  </div>
+
+  <!-- Tone -->
+  <div class="section-label">Tone</div>
+  <div class="tone-row">
+    <button class="tone-btn active" data-tone="professional" onclick="selectTone(this)">Professional</button>
+    <button class="tone-btn" data-tone="concise" onclick="selectTone(this)">Concise</button>
+    <button class="tone-btn" data-tone="collaborative" onclick="selectTone(this)">Collaborative</button>
+    <button class="tone-btn" data-tone="assertive" onclick="selectTone(this)">Assertive</button>
+    <button class="tone-btn" data-tone="diplomatic" onclick="selectTone(this)">Diplomatic</button>
+    <button class="tone-btn" data-tone="casual" onclick="selectTone(this)">Casual</button>
+    <button class="tone-btn" data-tone="polite" onclick="selectTone(this)">Polite</button>
+  </div>
+
+  <!-- Error bar -->
+  <div class="error-bar" id="errorBar"></div>
+
+  <!-- Incoming message -->
+  <div class="section-label">Their message <span style="color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0">(optional — paste what you're replying to)</span></div>
+  <div class="pane" style="margin-bottom:20px;">
+    <div class="pane-header">
+      <span class="pane-title"><span class="dot" style="background:var(--accent2)"></span> Incoming Message</span>
+      <button onclick="document.getElementById('incomingMsg').value=''" style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.5px;">Clear</button>
+    </div>
+    <textarea id="incomingMsg" style="min-height:90px;" placeholder="Paste the message you received — from a VP, engineer, PM, whoever. The agent will read it and craft your reply in full context."></textarea>
+  </div>
+
+  <!-- Editor -->
+  <div class="editor-grid">
+    <div class="pane">
+      <div class="pane-header">
+        <span class="pane-title"><span class="dot"></span> Your Draft</span>
+        <span class="char-count" id="charCount">0 chars</span>
+      </div>
+      <textarea id="draftInput" placeholder="Paste what you want to say... rough notes, bullet points, half sentences — anything. The agent will handle the rest." oninput="updateCount()"></textarea>
+    </div>
+    <div class="pane output-pane">
+      <div class="pane-header">
+        <span class="pane-title"><span class="dot green"></span> Polished Output</span>
+        <span id="statusLabel" style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;"></span>
+      </div>
+      <div class="output-text empty" id="outputText">Your polished message will appear here...</div>
+      <div class="output-actions">
+        <button class="copy-btn" id="copyBtn" onclick="copyOutput()">📋 Copy</button>
+        <button class="copy-btn" onclick="copyOutputMarkdown()">📝 Copy w/ context</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tokensUsed" class="tokens-used" style="display:none"></div>
+
+  <div class="action-row">
+    <button class="polish-btn" id="polishBtn" onclick="polishMessage()">✦ Polish Message</button>
+    <button class="clear-btn" onclick="clearAll()">Clear</button>
+  </div>
+
+  <!-- History -->
+  <div class="history-section" id="historySection" style="display:none">
+    <div class="history-header">
+      <span class="section-label" style="margin:0">Recent · click to reload</span>
+      <button class="clear-history-btn" onclick="clearHistory()">Clear history</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<script>
+const AUDIENCE_PROFILES = {
+  engineers: {
+    label: "Engineers",
+    instruction: "Tailor this for software engineers. Be technically precise, use relevant CIAM/IAM terminology (OAuth, OIDC, SAML, token, session, federation, MFA, etc.) where appropriate. Be direct and clear. Avoid corporate fluff. Engineers appreciate specificity."
+  },
+  architects: {
+    label: "Architects",
+    instruction: "Tailor this for solution/enterprise architects. Speak to system design, integration patterns, scalability, security boundaries, and trade-offs. Use architectural vocabulary. Be strategic but technically grounded."
+  },
+  product: {
+    label: "Product Managers",
+    instruction: "Tailor this for product managers. Translate technical CIAM concepts into user impact, business value, and feature outcomes. Avoid deep technical jargon. Focus on 'what' and 'why', not 'how'. Be clear and outcome-oriented."
+  },
+  directors: {
+    label: "Directors",
+    instruction: "Tailor this for directors. Balance strategic clarity with enough technical grounding to be credible. Focus on impact, risk, timeline, and resources. Keep it executive-friendly but not dumbed down. Be concise and structured."
+  },
+  vps: {
+    label: "VPs / Execs",
+    instruction: "Tailor this for VPs and senior executives. Lead with business impact, risk, or strategic value. Keep it tight — 3-4 sentences max unless complexity demands more. No jargon. Clear ask or recommendation. Bottom-line up front (BLUF)."
+  },
+  mixed: {
+    label: "Mixed Group",
+    instruction: "Tailor this for a mixed audience of engineers, architects, product managers, and leaders. Strike a balance: technically credible without being inaccessible. Use plain language for concepts, include brief technical context where critical. Everyone should walk away understanding the key point."
+  }
+};
+
+const TONE_MAP = {
+  professional: "Use a polished, professional tone.",
+  concise: "Be extremely concise. Every word should earn its place. Cut anything non-essential.",
+  collaborative: "Use a warm, collaborative tone that invites input and fosters partnership.",
+  assertive: "Be confident and assertive. State your position clearly without hedging.",
+  diplomatic: "Use a diplomatic, thoughtful tone — acknowledge multiple perspectives while moving toward a clear point.",
+  casual: "Keep it conversational and human. Less formal, more approachable. Like a smart colleague, not a consultant.",
+  polite: "Be respectful, courteous, and considerate in tone. Soften direct statements, use inclusive language, acknowledge others' time and perspectives. Avoid anything that could come across as demanding, blunt, or presumptuous — especially important when communicating upward to VPs or executives."
+};
+
+let selectedAudience = 'engineers';
+let selectedTone = 'professional';
+let history = JSON.parse(localStorage.getItem('ciamCommsHistory') || '[]');
+
+// Load saved API key
+window.onload = () => {
+  const saved = localStorage.getItem('ciamApiKey');
+  if (saved) {
+    document.getElementById('apiKey').value = saved;
+    document.getElementById('saveBtn').textContent = '✓ Saved';
+    document.getElementById('saveBtn').classList.add('saved');
+  }
+  renderHistory();
+};
+
+function toggleKey() {
+  const inp = document.getElementById('apiKey');
+  const btn = document.getElementById('eyeBtn');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁'; }
+}
+
+function saveKey() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) return;
+  localStorage.setItem('ciamApiKey', key);
+  const btn = document.getElementById('saveBtn');
+  btn.textContent = '✓ Saved';
+  btn.classList.add('saved');
+  setTimeout(() => { btn.textContent = 'Save'; btn.classList.remove('saved'); }, 2000);
+}
+
+function selectAudience(el) {
+  document.querySelectorAll('.audience-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  selectedAudience = el.dataset.audience;
+}
+
+function selectTone(el) {
+  document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selectedTone = el.dataset.tone;
+}
+
+function updateCount() {
+  const txt = document.getElementById('draftInput').value;
+  document.getElementById('charCount').textContent = txt.length + ' chars';
+}
+
+function showError(msg) {
+  const bar = document.getElementById('errorBar');
+  bar.textContent = msg;
+  bar.classList.add('show');
+  setTimeout(() => bar.classList.remove('show'), 6000);
+}
+
+function setLoading(yes) {
+  const btn = document.getElementById('polishBtn');
+  if (yes) {
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.textContent = '◌ Polishing...';
+    const out = document.getElementById('outputText');
+    out.classList.remove('empty');
+    out.innerHTML = '<div class="shimmer-line"></div><div class="shimmer-line"></div><div class="shimmer-line"></div><div class="shimmer-line"></div>';
+    document.getElementById('statusLabel').textContent = 'Thinking...';
+  } else {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.textContent = '✦ Polish Message';
+    document.getElementById('statusLabel').textContent = '';
+  }
+}
+
+async function polishMessage() {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  const draft = document.getElementById('draftInput').value.trim();
+  const incoming = document.getElementById('incomingMsg').value.trim();
+
+  if (!apiKey) { showError('Add your OpenAI API key above first.'); return; }
+  if (!draft) { showError('Paste something to polish first.'); return; }
+
+  const profile = AUDIENCE_PROFILES[selectedAudience];
+  const toneInstruction = TONE_MAP[selectedTone];
+
+  const systemPrompt = `You are a senior CIAM (Customer Identity and Access Management) architect's personal communication assistant. Your job is to polish rough drafts into clear, effective replies for workplace communication (Teams, Slack, email, etc.).
+
+Rules:
+- ${profile.instruction}
+- ${toneInstruction}
+- Preserve the speaker's intent and core message faithfully. Do NOT add information that wasn't there.
+- Fix grammar, structure, and clarity.
+- If an incoming message is provided, use it as full context — make the reply directly relevant and responsive to what was asked or said.
+- Output ONLY the polished message — no preamble, no explanation, no quotes around it. Just the final text.
+- Keep appropriate length: brief messages stay brief. Don't pad.`;
+
+  const userContent = incoming
+    ? `Here is the message I received:\n\n"${incoming}"\n\n---\n\nHere is my rough draft reply — please polish it:\n\n${draft}`
+    : `Polish this message:\n\n${draft}`;
+
+  setLoading(true);
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'gpt-4',
+        temperature: 0.4,
+        max_tokens: 800,
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userContent }
+        ]
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const errMsg = data?.error?.message || 'API error';
+      showError(errMsg);
+      setLoading(false);
+      return;
+    }
+
+    const result = data.choices?.[0]?.message?.content?.trim();
+    if (!result) { showError('Empty response from API.'); setLoading(false); return; }
+
+    const out = document.getElementById('outputText');
+    out.classList.remove('empty');
+    out.textContent = result;
+
+    // Tokens
+    const usage = data.usage;
+    if (usage) {
+      document.getElementById('tokensUsed').style.display = 'block';
+      document.getElementById('tokensUsed').textContent =
+        `↳ ${usage.total_tokens} tokens used (${usage.prompt_tokens} prompt + ${usage.completion_tokens} completion)`;
+    }
+
+    // Save to history
+    addToHistory(draft, result, profile.label, selectedTone);
+
+    setLoading(false);
+  } catch (err) {
+    showError('Network error: ' + err.message);
+    setLoading(false);
+  }
+}
+
+function copyOutput() {
+  const text = document.getElementById('outputText').textContent;
+  if (!text || text === 'Your polished message will appear here...') return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function copyOutputMarkdown() {
+  const original = document.getElementById('draftInput').value.trim();
+  const polished = document.getElementById('outputText').textContent;
+  if (!polished || polished === 'Your polished message will appear here...') return;
+  const profile = AUDIENCE_PROFILES[selectedAudience];
+  const text = `[For: ${profile.label} | Tone: ${selectedTone}]\n\n${polished}`;
+  navigator.clipboard.writeText(text);
+}
+
+function clearAll() {
+  document.getElementById('draftInput').value = '';
+  document.getElementById('outputText').textContent = 'Your polished message will appear here...';
+  document.getElementById('outputText').classList.add('empty');
+  document.getElementById('charCount').textContent = '0 chars';
+  document.getElementById('tokensUsed').style.display = 'none';
+}
+
+// History
+function addToHistory(original, polished, audience, tone) {
+  const item = {
+    original, polished, audience, tone,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  };
+  history.unshift(item);
+  if (history.length > 10) history = history.slice(0, 10);
+  localStorage.setItem('ciamCommsHistory', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const section = document.getElementById('historySection');
+  const list = document.getElementById('historyList');
+  if (!history.length) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  list.innerHTML = history.map((item, i) => `
+    <div class="history-item" onclick="reloadHistory(${i})">
+      <span class="history-badge">${item.audience}</span>
+      <span class="history-preview">${item.polished.slice(0, 90)}...</span>
+      <span class="history-time">${item.time}</span>
+    </div>
+  `).join('');
+}
+
+function reloadHistory(i) {
+  const item = history[i];
+  document.getElementById('draftInput').value = item.original;
+  document.getElementById('outputText').textContent = item.polished;
+  document.getElementById('outputText').classList.remove('empty');
+  updateCount();
+
+  // Reselect audience and tone
+  document.querySelectorAll('.audience-chip').forEach(c => {
+    c.classList.toggle('active', AUDIENCE_PROFILES[c.dataset.audience]?.label === item.audience);
+  });
+  document.querySelectorAll('.tone-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tone === item.tone);
+  });
+  selectedTone = item.tone;
+}
+
+function clearHistory() {
+  history = [];
+  localStorage.removeItem('ciamCommsHistory');
+  renderHistory();
+}
+
+// Keyboard shortcut: Ctrl+Enter to polish
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') polishMessage();
+});
+</script>
+</body>
+</html>
